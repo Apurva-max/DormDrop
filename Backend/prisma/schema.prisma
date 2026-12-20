@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Status {
+  AVAILABLE
+  RUNNING
+  RESERVED
+}
+
+enum Notification_Type {
+  SUCCESS
+  WARNING
+  INFO
+}
+
+model Machine {
+  id              Int       @id @default(autoincrement())
+  name            String
+  status          Status    @default(AVAILABLE)
+  reservedBy      String?
+  reservedAt      DateTime?
+  reserved_UserId Int?
+  createdAt       DateTime  @default(now())
+
+  sessions      Cycle_Session[]
+  reserved_User User?           @relation("MachineReservation", fields: [reserved_UserId], references: [id])
+}
+
+model Cycle_Session {
+  id          Int       @id @default(autoincrement())
+  machineId   Int
+  userName    String?
+  userId      Int?
+  startedAt   DateTime  @default(now())
+  endsAt      DateTime
+  completedAt DateTime?
+
+  machine Machine @relation(fields: [machineId], references: [id])
+  user    User?   @relation(fields: [userId], references: [id])
+}
+
+model Notify_queue {
+  id        Int      @id @default(autoincrement())
+  userName  String
+  userId    Int?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  notifications     Notification[]
+  queueEntries      Notify_queue[]
+  cycles            Cycle_Session[]
+  reserved_Machines Machine[]       @relation("MachineReservation")
+
+  settings User_Settings?
+}
+
+model Notification {
+  id        Int               @id @default(autoincrement())
+  title     String
+  message   String
+  type      Notification_Type
+  isRead    Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  userId    Int
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User_Settings {
+  id Int @id @default(autoincrement())
+  userId Int @unique
+  timer Boolean @default(true)
+  duration Int @default(5)
+  notifications Boolean @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
