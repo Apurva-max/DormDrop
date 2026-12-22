@@ -16,7 +16,7 @@ export default function Login() {
 
         try {
             
-            const response = await fetch("http://localhost:5000/api/auth/login",
+            const response = await fetch("https://dormdrop-production-f0ca8f16.up.railway.app/api/auth/login",
                 {
                     method: "POST",
                     headers: {
