@@ -25,13 +25,16 @@ export default function Machines() {
     const storedUser = sessionStorage.getItem("user");
 
     let userName = "";
+    let userId = 0;
 
     if (storedUser) {
         try {
             const parsedUser = JSON.parse(storedUser);
             userName = parsedUser.name || "";
+            userId = Number(parsedUser.id)
         } catch (error) {
             userName = "";
+            userId = 0;
         }
     }
 
@@ -43,108 +46,82 @@ export default function Machines() {
 
     const my_Reservation = my_Reservations[0] || null;
 
-    const handle_join_queue = async () => {
+  
+const handle_join_queue = async () => {
+    if (!userName || !userId) {
+        setMessage("Unable to identify logged-in user.");
+        return;
+    }
 
-        if (!userName) {
-            setMessage("Unable to identify logged-in user.");
-            return;
+    try {
+        setJoining(true);
+        setMessage("");
+
+        // Check whether current user is already in the queue
+        const response = await API.get("/queue/all");
+
+        const already_joined = response.data.queue.some(
+            (entry: { userId: number | null }) =>
+                entry.userId === userId
+        );
+
+        // Join only if user is not already waiting
+        if (!already_joined) {
+            await API.post("/queue/join", { userName });
         }
 
-        try {
+        // Always check allocation, even for an existing queue user
+        const allocation_Response = await API.post(
+            "/allocation/allocate"
+        );
 
-            setJoining(true);
-            setMessage("");
+        const allocation = allocation_Response.data;
 
-            const response = await API.get("/queue/all");
+        console.log("Allocation API Response:", allocation);
 
-            const already_joined = response.data.queue.some(
-                (entry: { userName: string }) =>
-                    entry.userName === userName
+        if (
+            allocation.allocated &&
+            allocation.userId === userId
+        ) {
+            setIsJoined(false);
+            setMessage(
+                `${allocation.machineName} has been reserved for you. Start your washing cycle within your reservation time!`
             );
-
-            if (already_joined) {
-                setIsJoined(true);
-                setMessage("You are already in the waiting queue.");
-                return;
-            }
-
-            await API.post("/queue/join", {
-                userName
-            });
-
+        } else if (allocation.allocated) {
             setIsJoined(true);
-
             setMessage(
-                "Joined successfully. Checking machine availability..."
+                "A machine has been allocated to the next user in the waiting queue. You are still waiting."
             );
-
-            try {
-
-                const allocation_Response = await API.post(
-                    "/allocation/allocate"
-                );
-
-                const allocation = allocation_Response.data;
-
-                console.log("Allocation API Response:", allocation);
-
-                if (
-                    allocation.allocated &&
-                    allocation.userName === userName
-                ) {
-
-                    setMessage(
-                        `${allocation.machineName} has been reserved for you. Start your washing cycle within 5 minutes!`
-                    );
-
-                } else if (allocation.allocated) {
-
-                    setMessage(
-                        "You have joined the queue. The next user has been allocated a machine."
-                    );
-
-                } else {
-
-                    setMessage(
-                        "You have joined the waiting queue. No machine is currently available."
-                    );
-                }
-
-            } catch (allocationError) {
-
-                console.error("Allocation error:", allocationError);
-
-                setMessage(
-                    "You joined the queue, but allocation could not be checked. Please refresh shortly."
-                );
-            }
-
-            await fetchMachines();
-
-        } catch (error) {
-
-            console.log(error);
-
-            const errorMessage = (
-                error as {
-                    response?: {
-                        data?: {
-                            message?: string;
-                        };
-                    };
-                }
-            ).response?.data?.message;
-
+        } else {
+            setIsJoined(true);
             setMessage(
-                errorMessage || "Unable to join waiting queue. Please try again."
+                "You are in the waiting queue. No machine is currently available for allocation."
             );
-
-            await fetchMachines();
-
-        } finally {
-            setJoining(false);
         }
-    };
+
+        await fetchMachines();
+
+    } catch (error) {
+        console.error("Join Queue / Allocation error:", error);
+
+        const errorMessage = (
+            error as {
+                response?: {
+                    data?: { message?: string };
+                };
+            }
+        ).response?.data?.message;
+
+        setMessage(
+            errorMessage || "Unable to process your request. Please try again."
+        );
+
+        await fetchMachines();
+
+    } finally {
+        setJoining(false);
+    }
+};
 
     const handle_start_cycle = async () => {
 
