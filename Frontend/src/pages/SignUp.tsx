@@ -23,7 +23,7 @@ export default function SignUp() {
 
         try {
             
-            const response = await fetch("http://localhost:5000/api/auth/signup", {
+            const response = await fetch("https://dormdrop-production-f0ca8f16.up.railway.app/api/auth/signup", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
