@@ -3,11 +3,19 @@ import {Server as SockerServer} from "socket.io";
 
 let io: SockerServer | null = null;
 
+const allowed_Origins = [
+    "http://localhost:5173",
+    "https://dorm-drop-frontend.vercel.app",
+    "https://dorm-drop-frontend-fl6emhiqb-apurva-maxs-projects.vercel.app"
+];
+
 export const initSocket = (server: HttpServer) => {
+
+
 
     io = new SockerServer(server, {
         cors: {
-            origin: "http://localhost:5173",
+            origin: allowed_Origins,
             methods: ["GET", "POST"],
         }
     })

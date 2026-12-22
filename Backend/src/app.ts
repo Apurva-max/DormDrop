@@ -9,7 +9,17 @@ import notification_Routes from "./routes/notification_R.js";
 import settings_Routes from "./routes/settings_R.js";
 const app = express();
 
-app.use(cors());
+const allowed_Origins = [
+  "http://localhost:5173",
+  "https://dorm-drop-frontend.vercel.app",
+  "https://dorm-drop-frontend-fl6emhiqb-apurva-maxs-projects.vercel.app"
+];
+app.use(cors({
+    origin: allowed_Origins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    credentials: true
+}));
+
 app.use(express.json());
 
 app.use("/api/machines", machineRoutes);
