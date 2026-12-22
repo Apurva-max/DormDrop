@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-    baseURL: "http://localhost:5000/api",
+    baseURL: "http://dormdrop-production-f0ca8f16.up.railway.app/",
 })
 
 API.interceptors.request.use((config) => {
